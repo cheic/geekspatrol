@@ -1,0 +1,43 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import { supabase } from '../../lib/supabase';
+
+// Récupérer le slug de l'URL
+const { slug } = Astro.params;
+
+// Récupérer l'article depuis Supabase
+const { data: article, error } = await supabase
+  .from('articles')
+  .select(`
+    *,
+    article_categories(category:categories(id, name, slug)),
+    sources(name, url, type)
+  `)
+  .eq('slug', slug)
+  .eq('status', 'approved')
+  .single();
+
+// Si l'article n'existe pas, rediriger vers 404
+if (error || !article) {
+  return new Response('Article introuvable', { status: 404 });
+}
+
+// Analytics tracking
+const categoryName = article.article_categories?.[0]?.category?.name || 'Blog';
+---
+
+<ArticleLayout article={article}>
+  <!-- Google Analytics Article View Tracking -->
+  {import.meta.env.PUBLIC_GA_MEASUREMENT_ID && (
+    <script define:vars={{
+      articleId: article.id,
+      articleTitle: article.title,
+      categoryName: categoryName
+    }}>
+      import { trackArticleView } from '../../lib/analytics';
+
+      // Track article view on page load
+      trackArticleView(articleId, articleTitle, categoryName);
+    </script>
+  )}
+</ArticleLayout>

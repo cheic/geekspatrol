@@ -51,11 +51,12 @@ if (Astro.request.method === 'POST') {
           errorMessage = 'Un admin avec cet email existe déjà';
         } else {
           // Créer le nouvel admin (non super admin par défaut)
+          const hashedPassword = await hashPassword(password);
           const { error } = await supabase
             .from('admins')
             .insert({
               email: email.toLowerCase(),
-              password_hash: hashPassword(password),
+              password_hash: hashedPassword,
               full_name: fullName,
               is_super_admin: false,
               is_active: true

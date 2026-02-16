@@ -18,5 +18,27 @@ export default defineConfig({
       applyBaseStyles: false
     }),
     react()
-  ]
+  ],
+  vite: {
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('@uiw/react-md-editor')) {
+                return 'vendor-editor';
+              }
+              if (id.includes('react-markdown')) {
+                return 'vendor-markdown';
+              }
+              if (id.includes('@supabase/supabase-js')) {
+                return 'vendor-supabase';
+              }
+              // Séparer les autres dépendances lourdes si nécessaire
+            }
+          }
+        }
+      }
+    }
+  }
 });
