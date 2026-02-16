@@ -33,8 +33,8 @@ const ArticleCard: React.FC<ArticleCardProps> = ({ article, variant = 'regular' 
     if (categories.length > 0) {
       return `/${categories[0].slug}/${article.slug}`;
     }
-    // Fallback: retourner vers la page d'accueil si pas de catégorie
-    return `/`;
+    // Fallback: utiliser la route générique /blog/slug si pas de catégorie
+    return `/blog/${article.slug}`;
   };
 
   const articleUrl = getArticleUrl();

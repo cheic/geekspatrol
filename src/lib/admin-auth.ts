@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 
 export interface AdminUser {
   id: string;
@@ -9,21 +9,15 @@ export interface AdminUser {
   is_active: boolean;
 }
 
-// Hasher le mot de passe avec SHA-256 (comme dans Next.js)
-export function hashPassword(password: string): string {
-  return crypto.createHash('sha256').update(password, 'utf8').digest('hex');
+// Hasher le mot de passe avec bcrypt
+export async function hashPassword(password: string): Promise<string> {
+  const salt = await bcrypt.genSalt(10);
+  return bcrypt.hash(password, salt);
 }
 
-// Comparaison sécurisée à temps constant
-function timingSafeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'utf8');
-  const bufB = Buffer.from(b, 'utf8');
-  if (bufA.length !== bufB.length) return false;
-  try {
-    return crypto.timingSafeEqual(bufA, bufB);
-  } catch {
-    return false;
-  }
+// Comparaison sécurisée avec bcrypt
+export async function comparePassword(password: string, hash: string): Promise<boolean> {
+  return bcrypt.compare(password, hash);
 }
 
 export async function loginAdmin(formData: FormData): Promise<AdminUser> {
@@ -46,7 +40,9 @@ export async function loginAdmin(formData: FormData): Promise<AdminUser> {
   }
 
   if (!data) {
-    throw new Error('Admin introuvable - Vérifiez les RLS policies dans Supabase');
+    // Pour éviter l'énumération des utilisateurs, on pourrait simuler un délai ici
+    // mais dans un contexte admin c'est moins critique.
+    throw new Error('Identifiants incorrects');
   }
 
   // Vérifier si l'admin est actif
@@ -54,11 +50,13 @@ export async function loginAdmin(formData: FormData): Promise<AdminUser> {
     throw new Error('Compte désactivé');
   }
 
-  // Vérification du mot de passe avec SHA-256 (comme Next.js)
-  const hashedPassword = hashPassword(password);
+  // Vérification du mot de passe avec bcrypt
+  // Note: Si l'ancien mot de passe était en SHA256, cela échouera.
+  // Il faut regénérer le hash.
+  const isValid = await comparePassword(password, data.password_hash);
   
-  if (!timingSafeEqual(hashedPassword, data.password_hash)) {
-    throw new Error('Mot de passe incorrect');
+  if (!isValid) {
+    throw new Error('Identifiants incorrects');
   }
 
   return {
